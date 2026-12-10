@@ -2,6 +2,19 @@
 
 qler is a background job queue for async Python that keeps its jobs in one SQLite file. There is no broker to run: the queue, the job history and every failed attempt are rows you can read with the `qler` command or any SQLite tool. It is built on [sqler](https://github.com/gabu-quest/sqler).
 
+## Who it is for
+
+qler is for one machine that runs many processes: a shared dev box, a server, a laptop. Programs enqueue jobs, workers on that machine run them, and the queue is one file on its local disk.
+
+- **People and agents drive the same queue.** The `qler` command lists jobs, shows one with its attempts, retries failed jobs and cancels pending ones, by id or by filter. Every one of these commands takes `--json`, so a script or an AI agent reads what a person reads.
+- **Priority.** A task or one enqueue sets an integer priority (see Features); workers claim higher numbers first, and jobs of equal priority in the order they fall due.
+- **Visibility.** Pending, running, finished and failed jobs all stay in the file, so you can see what is waiting and why something failed without a dashboard.
+
+## When to pick something else
+
+- Your jobs must run on more than one machine: use a tool built around a broker. [Celery](https://docs.celeryq.dev/en/stable/getting-started/introduction.html) can run on multiple machines through a message transport such as RabbitMQ or Redis.
+- You already run Redis and want a small queue on it: [RQ](https://python-rq.org/) keeps its jobs in Redis.
+
 ## Install
 
 ```bash
