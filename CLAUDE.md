@@ -13,7 +13,7 @@ qler is an **async-first background job queue** for Python, built on SQLite via 
 
 - SQLite is the **only** infrastructure — no Redis, no RabbitMQ
 - Async-native (`asyncio` first, sync compatibility layer second)
-- Built for the **-ler ecosystem** (sqler, logler, procler)
+- Built for the **-ler ecosystem** (sqler, logler)
 - Debuggability over features — every failure is fully explainable
 
 ---
@@ -55,7 +55,6 @@ All -ler libraries MUST integrate through their public APIs.
 | Storage | **sqler** | SQLite ORM, async, optimistic locking |
 | Queues | **qler** | Background job execution |
 | Logs | **logler** | Log aggregation, correlation IDs |
-| Processes | **procler** | Process management, health checks |
 
 ---
 

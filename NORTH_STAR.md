@@ -12,7 +12,7 @@ qler is a **background job queue** for Python applications that:
 
 2. **Makes debugging trivial** — Every job execution is tracked. "Why did this fail?" has a complete answer: full attempt history, tracebacks, correlation IDs, and integration with logler for log correlation.
 
-3. **Works with the -ler ecosystem** — sqler for storage, logler for observability, procler for process management. Each tool does one thing well.
+3. **Works with the -ler ecosystem** — sqler for storage, logler for observability. Each tool does one thing well.
 
 4. **Is async-native** — Built for `asyncio` from the ground up. Sync compatibility exists but async is the design center.
 
@@ -24,7 +24,7 @@ qler is a **background job queue** for Python applications that:
 |-------------|---------|
 | A distributed queue | SQLite is single-file. For multi-node deployments, use Celery/RQ/etc. |
 | A cron scheduler | Periodic tasks are planned (v0.2+) but not the core use case |
-| A workflow engine | Job dependencies/DAGs are future scope (see dagler below) |
+| A workflow engine | A job can wait on other jobs; there is no pipeline or DAG layer |
 | A message broker | No pub/sub, no fanout. One job → one worker → one result. |
 | Eventually consistent | SQLite is ACID. Jobs don't disappear under load. |
 | Production-scale at 10k+ jobs/sec | SQLite tops out around 1-5k writes/sec. That's enough for most apps. |
@@ -120,8 +120,6 @@ qler is one piece of a cohesive toolkit:
 | **Storage** | sqler | SQLite ORM, migrations, async support |
 | **Queues** | **qler** | Background job execution |
 | **Logs** | logler | Log aggregation, correlation, investigation |
-| **Processes** | procler | Process management, health checks, restarts |
-| **Future: DAGs** | dagler | Pipeline orchestration (qler+logler under the hood) |
 
 ### Integration Points
 
@@ -134,54 +132,14 @@ qler ─────────────────────────
   │                                          │
   │ correlation_id                           │ shared SQLite DB
   ▼                                          │ (optional)
-logler ──────────────────────────────────────┤
-  │                                          │
-  │ structured logs                          │
-  ▼                                          │
-procler ─────────────────────────────────────┘
-  │
-  │ worker lifecycle
-  ▼
-qler workers
+logler ──────────────────────────────────────┘
 ```
 
 **Key integration:** A job's `correlation_id` connects:
 - The job record in qler
 - All logs emitted during execution (via logler)
-- The worker process (via procler)
 
 "Why did this fail?" → `qler job <id>` → includes `logler_command` → full log context.
-
----
-
-## Future: dagler (After qler v1.0)
-
-**dagler** = DAG runner built on qler + logler.
-
-```python
-from dagler import DAG, task
-
-dag = DAG("etl_pipeline")
-
-@dag.task
-async def extract():
-    return await fetch_data()
-
-@dag.task(depends_on=[extract])
-async def transform(data):
-    return process(data)
-
-@dag.task(depends_on=[transform])
-async def load(data):
-    await write_to_db(data)
-```
-
-- Each task node runs as a qler job
-- Dependencies expressed as job→job relationships
-- logler provides waterfall view of pipeline execution
-- procler manages the scheduler process
-
-**Not** before qler is stable. qler v1.0 first.
 
 ---
 
@@ -224,7 +182,7 @@ If no → needs strong justification.
 
 
 # -ler Stack
-Sqler, Logler, Procler are all projects in the -ler ecosystem. Therefore if there's a function they don't have that's totally a blocker (my guess is sqler will have missing features, at the time of writing) then we will justify the change and make the change in the core library. 
+Sqler and Logler are projects in the -ler ecosystem. Therefore if there's a function they don't have that's totally a blocker (my guess is sqler will have missing features, at the time of writing) then we will justify the change and make the change in the core library. 
 We will NOT cheat or fudge around it
     - eg we will NOT start making our own private sqlite tables and forget about sqler
     - we will NOT just read raw files for logs
